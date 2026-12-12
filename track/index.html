@@ -138,6 +138,9 @@ tr.grp .dot{display:inline-block;margin-right:8px;vertical-align:0}
 .sched-note{font-size:11px;color:var(--muted);margin-top:4px}
 .ro .st button:not(.on){display:none}
 .ro .st button.on{cursor:default}
+a.rlink{color:var(--ink);text-decoration:none;border-bottom:1px dotted #9ca3af}
+a.rlink:hover{color:#1d4ed8;border-bottom-color:#1d4ed8}
+a.rlink .ext{font-size:11px;color:#6b7280}
 </style>
 </head>
 <body>
@@ -301,6 +304,9 @@ function fmtDate(r){
   const dow = days.length>2 ? DOW[days[0].getUTCDay()]+"–"+DOW[last.getUTCDay()] : join(days.map(d=>DOW[d.getUTCDay()]));
   return {top, dow};
 }
+const LINKS = {"wse-finals-2027":"https://www.wse.run/p/matchDetail?id=413","wse-gz2":"https://www.wse.run/p/matchDetail?id=487","wse-ganz":"https://www.wse.run/p/matchDetail?id=494","wse-xm":"https://www.wse.run/p/matchDetail?id=512","wse-nj":"https://www.wse.run/p/matchDetail?id=480","wse-cq":"https://www.wse.run/p/matchDetail?id=490","wse-fs":"https://www.wse.run/p/matchDetail?id=516","wse-qionghai":"https://www.wse.run/p/matchDetail?id=523","wse-yuxi":"https://www.wse.run/p/matchDetail?id=529","wse-wz":"https://www.wse.run/p/matchDetail?id=515","wse-cd2":"https://www.wse.run/p/matchDetail?id=532","wse-huizhou":"https://www.wse.run/p/matchDetail?id=537","wse-gz3":"https://www.wse.run/p/matchDetail?id=524","wse-yulin":"https://www.wse.run/p/matchDetail?id=533","wse-km2":"https://www.wse.run/p/matchDetail?id=525","wse-zz":"https://www.wse.run/p/matchDetail?id=517","wse-cq2":"https://www.wse.run/p/matchDetail?id=526","wse-qd":"https://www.wse.run/p/matchDetail?id=522","wse-bengbu":"https://www.wse.run/p/matchDetail?id=531","wse-sz":"https://www.wse.run/p/matchDetail?id=527","wse-ty":"https://www.wse.run/p/matchDetail?id=520","wse-xa2":"https://www.wse.run/p/matchDetail?id=528","wse-jn":"https://www.wse.run/p/matchDetail?id=475","wse-lz":"https://www.wse.run/p/matchDetail?id=536","wse-gz4":"https://www.wse.run/p/matchDetail?id=521","wse-urumqi":"https://www.wse.run/p/matchDetail?id=530","wse-suqian":"https://www.wse.run/p/matchDetail?id=544","wse-liaocheng":"https://www.wse.run/p/matchDetail?id=549","wse-dalian":"https://www.wse.run/p/matchDetail?id=534","wse-shenyang":"https://www.wse.run/p/matchDetail?id=535","wse-bj":"https://www.wse.run/p/matchDetail?id=548","wse-handan":"https://www.wse.run/p/matchDetail?id=545","wse-hz2":"https://www.wse.run/p/matchDetail?id=547","hkaaa-masters11":"https://hkaaa.com/en/comp_details.php?id=295","hkaaa-familymax":"https://hkaaa.com/en/comp_details.php?id=296","hkaaa-preseason-2027":"https://hkaaa.com/en/comp_details.php?id=301","tcaa-citizens-l1-2027":"http://www.tcaa.com.hk/51tcaaoac/","tcaa-relay-2026":"http://www.tcaa.com.hk/tf-latestnews/"};
+const SERIES_LINK = {wse:"https://www.wse.run/p/match",lcsd:"https://www.lcsd.gov.hk/clpss/en/webApp/Dagc.do?searchFormPath=%2FwebApp%2FDagc&act=009&dist=ALL&pageNo=1",hkaaa:"https://hkaaa.com/en/comp.php"};
+function linkOf(r){ return LINKS[r.id] || SERIES_LINK[r.g] || ""; }
 const SERIES = {wse:"WSE",lcsd:"LCSD",hkaaa:"HKAAA",sam:"SA Masters",other:"Others"};
 const ST = [["entered","Entered"],["pending","Pending"],["considering","Considering"],["no","Not entered"]];
 const LABEL_OF = {entered:"Entered",pending:"Pending",considering:"Considering"};
@@ -349,7 +355,7 @@ function render(){
       } else entry = r.g==="lcsd" ? `Enrolment: ${r.e}` : r.e;
       const venue = r.v || "Hong Kong · district meet";
       const name = r.g==="lcsd" ? r.n + " District" : r.n;
-      return hdr + `<tr class="${s?"s-"+s:""}${past?" past":""}"><td data-l="Date" class="date">${fmtDate(r).top}<div class="dow">(${fmtDate(r).dow})</div></td><td data-l="Series"><span class="ser ${r.g}">${SERIES[r.g]}</span></td><td data-l="Race"><span class="name">${name}</span>${r.gd?'<span class="gd">GD</span>':""}<div class="v">${venue}</div>${(s==="entered"||s==="considering")&&!r.tbd?`<a class="cal ${s}" href="${calLink(r,s)}" target="_blank" rel="noopener">📅 Add to Google Calendar</a>`:""}</td><td data-l="Distance" class="km">${distKm(r)===0?"0 km":"~"+distKm(r).toLocaleString()+" km"}</td><td data-l="Entry">${entry}</td><td>${btns}</td></tr>`;
+      return hdr + `<tr class="${s?"s-"+s:""}${past?" past":""}"><td data-l="Date" class="date">${fmtDate(r).top}<div class="dow">(${fmtDate(r).dow})</div></td><td data-l="Series"><span class="ser ${r.g}">${SERIES[r.g]}</span></td><td data-l="Race">${linkOf(r)?`<a class="name rlink" href="${linkOf(r)}" target="_blank" rel="noopener" title="Open competition details">${name} <span class="ext">↗</span></a>`:`<span class="name">${name}</span>`}${r.gd?'<span class="gd">GD</span>':""}<div class="v">${venue}</div>${(s==="entered"||s==="considering")&&!r.tbd?`<a class="cal ${s}" href="${calLink(r,s)}" target="_blank" rel="noopener">📅 Add to Google Calendar</a>`:""}</td><td data-l="Distance" class="km">${distKm(r)===0?"0 km":"~"+distKm(r).toLocaleString()+" km"}</td><td data-l="Entry">${entry}</td><td>${btns}</td></tr>`;
     }).join("");
   const empty = `<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:18px">No races match</td></tr>`;
   document.getElementById("tables").innerHTML = `<section><table><thead><tr><th>Date</th><th>Series</th><th>Race</th><th title="Approx. straight-line distance from Hong Kong">Distance</th><th>Entry</th><th>Status</th></tr></thead><tbody>${rows||empty}</tbody></table></section>`;
