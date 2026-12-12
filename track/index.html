@@ -106,6 +106,7 @@ tr.grp .dot{display:inline-block;margin-right:8px;vertical-align:0}
 .tl-bar{position:absolute;height:16px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap;overflow:visible;color:var(--ink);cursor:default;box-sizing:border-box;min-width:8px;margin-top:18px}
 .tl-bar.entered{background:var(--entered-bg);border:1.5px solid var(--entered)}
 .tl-bar.considering{background:var(--considering-bg);border:1.5px dashed var(--considering)}
+.tl-bar.pending{background:var(--pending-bg);border:1.5px dotted var(--pending)}
 .tl-bar .lbl{position:absolute;left:0;bottom:calc(100% + 2px);line-height:14px;max-width:min(70vw,420px);overflow:hidden;text-overflow:ellipsis}
 .tl-bar.flip .lbl{left:auto;right:0;text-align:right}
 .tl-bar.inside .lbl{position:static}
@@ -123,6 +124,7 @@ tr.grp .dot{display:inline-block;margin-right:8px;vertical-align:0}
 .chip{font-size:12px;border-radius:6px;padding:3px 8px;display:inline-flex;gap:6px;align-items:center}
 .chip.entered{background:var(--entered-bg);color:#14532d;border:1px solid #86efac}
 .chip.considering{background:var(--considering-bg);color:#1e3a8a;border:1px dashed #93c5fd}
+.chip.pending{background:var(--pending-bg);color:#78350f;border:1px dotted #f59e0b}
 .chip .st{font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
 .wk-none{font-size:12px;color:#a3a8b1}
 @media (max-width:600px){.wk-row{grid-template-columns:1fr;gap:4px}}
@@ -148,14 +150,14 @@ tr.grp .dot{display:inline-block;margin-right:8px;vertical-align:0}
       <h2>Next 6 weeks</h2>
       <span class="tl-range" id="tlRange"></span>
       <div class="tl-nav"><button data-tl="-2">‹</button><button data-tl="0">Today</button><button data-tl="2">›</button></div>
-      <div class="tl-legend"><span><i style="background:var(--entered-bg);border:1.5px solid var(--entered)"></i>Entered</span><span><i style="background:var(--considering-bg);border:1.5px dashed var(--considering)"></i>Considering</span><span><i style="background:#dc2626;width:2px;height:12px"></i>Today</span></div>
+      <div class="tl-legend"><span><i style="background:var(--entered-bg);border:1.5px solid var(--entered)"></i>Entered</span><span><i style="background:var(--pending-bg);border:1.5px dotted var(--pending)"></i>Pending</span><span><i style="background:var(--considering-bg);border:1.5px dashed var(--considering)"></i>Considering</span><span><i style="background:#dc2626;width:2px;height:12px"></i>Today</span></div>
     </div>
     <div class="tl-scroll"><div class="tl-grid" id="tlGrid"></div></div>
     <div class="wk" id="tlWeeks"></div>
     <div class="sched">
       <div class="sched-head"><h3>Copy-ready schedule</h3><button id="copySched">Copy</button></div>
       <textarea id="schedText" readonly="" rows="6"></textarea>
-      <div class="sched-note">All upcoming Entered races, plus Considering races marked "tbc". Updates when you change a status.</div>
+      <div class="sched-note">All upcoming Entered races, plus Pending races marked "pending" and Considering races marked "tbc". Updates when you change a status.</div>
     </div>
   </div>
   <div class="tl-tip" id="tlTip"></div>
@@ -301,6 +303,7 @@ function fmtDate(r){
 }
 const SERIES = {wse:"WSE",lcsd:"LCSD",hkaaa:"HKAAA",sam:"SA Masters",other:"Others"};
 const ST = [["entered","Entered"],["pending","Pending"],["considering","Considering"],["no","Not entered"]];
+const LABEL_OF = {entered:"Entered",pending:"Pending",considering:"Considering"};
 const RANK = {entered:0,pending:1,considering:2,no:3};
 const COLORS = {entered:"var(--entered)",pending:"var(--pending)",considering:"var(--considering)",no:"var(--no)"};
 
@@ -377,7 +380,7 @@ function renderTimeline(){
   const WEEKS = 6, span = WEEKS*7;
   const end = new Date(+start + span*DAY); // exclusive
   document.getElementById("tlRange").textContent = `${ddmmm(start)}-${start.getUTCFullYear()} to ${ddmmm(new Date(+end-DAY))}-${new Date(+end-DAY).getUTCFullYear()} · week by week`;
-  const evs = RACES.filter(r=>{ const s=state[r.id]; return (s==="entered"||s==="considering") && !r.tbd; })
+  const evs = RACES.filter(r=>{ const s=state[r.id]; return (s==="entered"||s==="pending"||s==="considering") && !r.tbd; })
     .map(r=>({r, s:state[r.id], a:new Date(r.d+"T00:00:00Z"), b:new Date((ENDS[r.id]||r.d)+"T00:00:00Z")}))
     .filter(e=> e.b >= start && e.a < end)
     .sort((x,y)=>x.a-y.a);
@@ -397,14 +400,14 @@ function renderTimeline(){
     const a = Math.max(0,(e.a-start)/DAY), b = Math.min(span,(e.b-start)/DAY+1);
     const left = a/span*100, width = (b-a)/span*100;
     const f = fmtDate(e.r);
-    const tip = `${esc(e.r.n)}${e.r.g==="lcsd"?" District":""}<br>${f.top} (${f.dow})<br>${esc(e.r.v||"Hong Kong")}<br>${SERIES[e.r.g]} · ${e.s==="entered"?"Entered":"Considering"}`;
+    const tip = `${esc(e.r.n)}${e.r.g==="lcsd"?" District":""}<br>${f.top} (${f.dow})<br>${esc(e.r.v||"Hong Kong")}<br>${SERIES[e.r.g]} · ${LABEL_OF[e.s]}`;
     const name = (e.r.g==="lcsd"? "LCSD "+e.r.n : e.r.g==="wse" ? "WSE "+e.r.n : e.r.n);
     bars += `<div class="tl-bar ${e.s}${left+width/2>55?" flip":""}" style="left:${left}%;width:${width}%;top:${8+i*LANE}px" data-tip="${tip.replace(/"/g,"&quot;")}"><span class="lbl">${esc(name)} · ${ddmmm(e.a)}</span></div>`;
   });
   let cols = ""; for(let w=0; w<WEEKS; w++) cols += `<div class="col ${w===curWk?"cur":""}"></div>`;
   const tPos = (today - start)/DAY + 0.5;
   const todayLine = (tPos>=0 && tPos<=span) ? `<div class="tl-today" style="left:${tPos/span*100}%"><span>Today</span></div>` : "";
-  document.getElementById("tlGrid").innerHTML = head + `<div class="tl-body" style="height:${h}px">${cols}<div class="tl-lanes">${bars}</div>${todayLine}</div>` + (evs.length?"":'<div class="tl-empty">No races marked Entered or Considering in these 6 weeks.</div>');
+  document.getElementById("tlGrid").innerHTML = head + `<div class="tl-body" style="height:${h}px">${cols}<div class="tl-lanes">${bars}</div>${todayLine}</div>` + (evs.length?"":'<div class="tl-empty">No races marked Entered, Pending or Considering in these 6 weeks.</div>');
   // week-by-week breakdown
   let wk = "";
   for(let w=0; w<WEEKS; w++){
@@ -413,7 +416,7 @@ function renderTimeline(){
     const away = w-curWk;
     const rel = away===0?"This week":away===1?"Next week":away>1?`In ${away} weeks`:away===-1?"Last week":`${-away} weeks ago`;
     wk += `<div class="wk-row ${w===curWk?"cur":""} ${inWk.length?"":"empty"}"><div class="wk-lbl">Wk ${w+1}: ${ddmmm(ws)} – ${ddmmm(we)}<small>${rel}</small></div><div class="wk-ev">${
-      inWk.length ? inWk.map(e=>{const f=fmtDate(e.r);return `<span class="chip ${e.s}"><span class="st">${e.s==="entered"?"Entered":"Considering"}</span>${esc(e.r.g==="lcsd"?e.r.n+" District":e.r.n)} · ${f.top.replace(/-\d{4}$/,"")} (${f.dow})</span>`}).join("") : '<span class="wk-none">No races — training week</span>'
+      inWk.length ? inWk.map(e=>{const f=fmtDate(e.r);return `<span class="chip ${e.s}"><span class="st">${LABEL_OF[e.s]}</span>${esc(e.r.g==="lcsd"?e.r.n+" District":e.r.n)} · ${f.top.replace(/-\d{4}$/,"")} (${f.dow})</span>`}).join("") : '<span class="wk-none">No races — training week</span>'
     }</div></div>`;
   }
   document.getElementById("tlWeeks").innerHTML = wk;
@@ -437,11 +440,11 @@ function schedLine(r){
   else when=`${a.getUTCDate()} ${MON[a.getUTCMonth()]}-${b.getUTCDate()} ${MON[b.getUTCMonth()]}`;
   const yr = a.getUTCFullYear()!==hkToday().getUTCFullYear() ? " "+a.getUTCFullYear() : "";
   const [place,org] = SHORT[r.id] || [r.n, SERIES[r.g]];
-  return `${when}${yr} ${place} (${org})${state[r.id]==="considering"?" – tbc":""}`;
+  return `${when}${yr} ${place} (${org})${state[r.id]==="considering"?" – tbc":state[r.id]==="pending"?" – pending":""}`;
 }
 function renderSchedule(){
   const t=iso(hkToday());
-  const list=RACES.filter(r=>{const s=state[r.id];return (s==="entered"||s==="considering") && (ENDS[r.id]||r.d)>=t;}).sort((x,y)=>x.d.localeCompare(y.d));
+  const list=RACES.filter(r=>{const s=state[r.id];return (s==="entered"||s==="pending"||s==="considering") && (ENDS[r.id]||r.d)>=t;}).sort((x,y)=>x.d.localeCompare(y.d));
   const txt="Upcoming race schedule:\n"+(list.length?list.map(schedLine).join("\n"):"(none yet)");
   const ta=document.getElementById("schedText"); ta.value=txt; ta.rows=Math.min(14,list.length+2);
 }
