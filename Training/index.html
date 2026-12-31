@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evening track calendar: Wan Chai and Aberdeen</title>
+<meta name="description" content="Which evenings the HKAAA has booked Wan Chai and Aberdeen sports grounds for training.">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#14181f;--mute:#5d6675;--line:#dde1e8;--wc:#1d56c9;--wc-ink:#fff;--ab:#f59a23;--ab-ink:#231400;--off:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1217;--card:#191d25;--ink:#eef1f6;--mute:#a0a9b8;--line:#2d3440;--wc:#3b74e6;--off:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 40px}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+p{margin:0}
+.sub,.foot{color:var(--mute)}
+.next{margin:18px 0;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;font-size:1.05rem}
+.list{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed}
+.list th.day{width:34%;text-align:left}
+thead th{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 3px}
+thead span{display:block;padding:10px 4px;border-radius:8px;font-weight:700}
+.wc{background:var(--wc);color:var(--wc-ink)}
+.ab{background:var(--ab);color:var(--ab-ink)}
+.m th{text-align:left;font-size:1.2rem;padding:22px 4px 8px}
+.m:first-child th{padding-top:6px}
+.r>*{border-top:1px solid var(--line);padding:4px 3px;height:46px}
+.r th{text-align:left;font-weight:600;padding-left:8px;white-space:nowrap}
+.r th small{display:inline-block;width:3.1em;text-align:left;font-size:inherit;font-weight:400;color:var(--mute)}
+.r.none th{font-weight:400;color:var(--mute)}
+.r.we>*{height:28px;padding-top:0;padding-bottom:0;font-size:.85rem;background:color-mix(in srgb,var(--line) 45%,transparent)}
+.r.today>*{height:58px;background:var(--card)}
+.r.today th{box-shadow:inset 4px 0 var(--ink)}
+.r.today small{font-weight:700;color:var(--ink)}
+.s{display:block;border-radius:6px;font-weight:700;text-align:center;padding:7px 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.s.x{color:var(--off);border:1px dashed var(--off);padding:6px 2px}
+.foot{margin-top:22px;font-size:.9rem;max-width:75ch}
+.foot p+p{margin-top:8px}
+a{color:inherit}
+@media print{body{background:#fff}thead th{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<h1>Evening track calendar</h1>
+<p class="sub">Evenings the HKAAA has booked at Wan Chai and Aberdeen sports grounds. <span id="rev"></span></p>
+<p class="next" id="next"></p>
+<table class="list"><thead><tr><th class="day" scope="col">Day</th><th scope="col"><span class="wc">Wan Chai</span></th><th scope="col"><span class="ab">Aberdeen</span></th></tr></thead><tbody id="days"></tbody></table>
+<div class="foot">
+<p>A blank space means the HKAAA has no booking at that track. Past days drop off the list.</p>
+<p id="notes"></p>
+<p>Bring a valid HKAAA registration card. Sessions are cancelled in bad weather. Dates can change, so check the <a id="src">HKAAA timetable</a> before you travel. This page is not run by the HKAAA.</p>
+</div>
+</main>
+<script>
+/* ===== UPDATE HERE when the HKAAA publishes a new timetable =====
+   Months are "YYYY-MM". List the day numbers under each start time.
+   "cancelled" days show as Cancelled. Add or remove months freely. */
+const DATA = {
+  revised: "29 December 2026",
+  source: "https://hkaaa.com/en/training/evening_training/511",
+  notes: "Wan Chai is closed until 3 January 2027. At Aberdeen, there is no pole vault or throws training, and the grass is off limits.",
+  end: "21:00",
+  tracks: {
+    wc: { name: "Wan Chai", months: {
+      "2026-12": { "18:00": [7,8,9,10], "19:00": [11] },
+      "2027-01": { "18:00": [4,5,6,7,11,12,14], "18:30": [26,27,29], "19:00": [8,13,21,22,25] },
+      "2027-02": { "18:00": [2,3,4,5,10,11,12,15], "18:30": [24], "19:00": [18,19,22,23,25], cancelled: [9] },
+      "2027-03": { "18:00": [2,3,4,5,8,9,10,11,12,24,25,30,31] }
+    }},
+    ab: { name: "Aberdeen", months: {
+      "2026-12": { "18:00": [3,10,17,24,31] },
+      "2027-01": { "18:00": [7,14,21,28] },
+      "2027-02": { "18:00": [4,11,18,25] },
+      "2027-03": { "18:00": [4,11,18,25] }
+    }}
+  }
+};
+/* ===== END OF DATA ===== */
+
+const $ = id => document.getElementById(id), pad = n => String(n).padStart(2, "0");
+const hk = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Hong_Kong",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(p => [p.type, p.value]));
+const today = `${hk.year}-${hk.month}-${hk.day}`, now = `${hk.hour}:${hk.minute}`;
+const fmt = (iso, o) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", {timeZone:"UTC", ...o});
+
+const byDay = {};
+for (const [v, t] of Object.entries(DATA.tracks))
+  for (const [m, times] of Object.entries(t.months))
+    for (const [time, days] of Object.entries(times))
+      for (const d of days) (byDay[`${m}-${pad(d)}`] ||= []).push({ v, time });
+
+const months = [...new Set(Object.values(DATA.tracks).flatMap(t => Object.keys(t.months)))].sort();
+$("days").innerHTML = months.map(m => {
+  const [y, mo] = m.split("-").map(Number), n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  let rows = "";
+  for (let d = 1; d <= n; d++) {
+    const iso = `${m}-${pad(d)}`, e = byDay[iso] || [], wd = new Date(iso + "T00:00:00Z").getUTCDay();
+    if (iso < today) continue;
+    const cls = ["r", !e.length && "none", !e.length && wd % 6 === 0 && "we", iso === today && "today"].filter(Boolean).join(" ");
+    const cells = Object.keys(DATA.tracks).map(v => {
+      const s = e.find(q => q.v === v);
+      return `<td>${!s ? "" : s.time === "cancelled" ? '<span class="s x">Cancelled</span>' : `<span class="s ${v}">${s.time}\u2013${DATA.end}</span>`}</td>`;
+    }).join("");
+    rows += `<tr class="${cls}"><th scope="row"><small>${iso === today ? "Today" : fmt(iso, {weekday:"short"})}</small> ${d} ${fmt(iso, {month:"short"})}</th>${cells}</tr>`;
+  }
+  return rows && `<tr class="m"><th colspan="3" scope="colgroup">${fmt(m + "-01", {month:"long",year:"numeric"})}</th></tr>${rows}`;
+}).join("");
+
+const live = iso => byDay[iso].filter(e => e.time !== "cancelled");
+const next = Object.keys(byDay).sort().find(iso => (iso > today || (iso === today && now < DATA.end)) && live(iso).length);
+$("next").innerHTML = next
+  ? `<strong>${next === today ? "Tonight" : "Next: " + fmt(next, {weekday:"long",day:"numeric",month:"long"})}</strong> at ${live(next).map(e => `${DATA.tracks[e.v].name} (${e.time} to ${DATA.end})`).join(" and ")}`
+  : "No more sessions in this timetable. Check the HKAAA site for a newer one.";
+$("rev").textContent = `Timetable revised ${DATA.revised}.`;
+$("notes").textContent = DATA.notes; $("src").href = DATA.source;
+// Page left open overnight: refresh so today stays at the top
+const hkDay = () => new Date(Date.now() + 288e5).toISOString().slice(0, 10);
+setInterval(() => { if (hkDay() !== today) location.reload(); }, 60000);
+</script>
+</body>
+</html>
